@@ -9,3 +9,4 @@ env.sh
 venv/
 logs/
 *.pyc
+token_log.txt

@@ -14,32 +14,37 @@ DEFAULT_TL = 2.0        # лимит времени по умолчанию (в 
 MAX_ATTEMPTS = 3        # максимум попыток с LLM на одно устоявшее решение
 # =====================
 
-
 def find_task_files(task_id):
-    """Ищет в папке tasks/task_X условие, верное решение и список неверных."""
-    folder = os.path.join(TASKS_DIR, f"task_{task_id}")
+    """Ищет папку tasks/X (или tasks/task_X), условие statement.md (или task.txt) и решения."""
+    folder = os.path.join(TASKS_DIR, str(task_id))
     if not os.path.isdir(folder):
-        raise FileNotFoundError(f"Папка не найдена: {folder}")
+        folder = os.path.join(TASKS_DIR, f"task_{task_id}")
+    if not os.path.isdir(folder):
+        raise FileNotFoundError(f"Папка не найдена: tasks/{task_id} или tasks/task_{task_id}")
 
-    task_txt = os.path.join(folder, "task.txt")
-    if not os.path.isfile(task_txt):
-        raise FileNotFoundError(f"Нет файла с условием: {task_txt}")
+    task_file = None
+    for fname in ("statement.md", "task.txt"):
+        candidate = os.path.join(folder, fname)
+        if os.path.isfile(candidate):
+            task_file = candidate
+            break
+    if not task_file:
+        raise FileNotFoundError(f"В папке {folder} нет файла statement.md или task.txt")
 
     good_file = None
     bad_files = []
 
     for name in sorted(os.listdir(folder)):
         full_path = os.path.join(folder, name)
-        if name in (f"{task_id}.py", f"{task_id}.cpp"):
+        if name in (f"{task_id}.py", f"{task_id}.cpp", f"{task_id}-correct.py", f"{task_id}-correct.cpp"):
             good_file = full_path
         elif name.startswith(f"{task_id}-") and name.endswith((".py", ".cpp")):
             bad_files.append(full_path)
 
     if not good_file:
-        raise FileNotFoundError(f"Не найдено верное решение {task_id}.py или {task_id}.cpp")
+        raise FileNotFoundError(f"Не найдено верное решение {task_id}-correct.py/.cpp")
 
-    return task_txt, good_file, bad_files
-
+    return task_file, good_file, bad_files
 
 def save_answer(bad_file, test_text):
     """Сохраняет найденный контртест в answers/X-Y.in."""
@@ -177,7 +182,7 @@ def main():
             submitter.submit_answers(ANSWERS_DIR)
 
 
-if name == "main":
+if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
