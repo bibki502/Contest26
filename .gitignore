@@ -1,0 +1,11 @@
+__pycache__/
+*.exe
+*.out
+*.zip
+gen.py
+.env
+env.sh
+.vscode/
+venv/
+logs/
+*.pyc
